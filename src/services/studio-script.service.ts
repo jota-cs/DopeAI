@@ -1,5 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
+import {
+  thumbnailConceptVariantSchema,
+  type ThumbnailConceptVariant,
+} from './studio-thumbnail.service';
 
 export const SCRIPT_PHASES = ['hook', 'setup', 'tension', 'climax', 'cta'] as const;
 export const STUDIO_VOICES = [
@@ -46,6 +50,7 @@ export interface GeneratedStudioScript {
     hookTitle: string;
   };
   segments: StudioScriptSegment[];
+  thumbnailConcepts?: ThumbnailConceptVariant[];
 }
 
 export const redditTopCommentSchema = z.object({
@@ -98,6 +103,7 @@ const rawScriptResponseSchema = z.object({
     )
     .min(1)
     .max(12),
+  thumbnailConcepts: z.array(thumbnailConceptVariantSchema).max(6).optional(),
 });
 
 export const generatedStudioScriptSchema = z.object({
@@ -124,6 +130,7 @@ export const generatedStudioScriptSchema = z.object({
     )
     .min(1)
     .max(12),
+  thumbnailConcepts: z.array(thumbnailConceptVariantSchema).max(6).optional(),
 });
 
 const STUDIO_SCRIPT_JSON_SCHEMA = {

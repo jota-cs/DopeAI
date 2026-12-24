@@ -9,6 +9,11 @@ import {
   generatedStudioScriptSchema,
 } from '../services/studio-script.service';
 import { StudioTtsService, studioTtsRequestSchema } from '../services/studio-tts.service';
+import {
+  StudioThumbnailService,
+  generateThumbnailConceptsSchema,
+  generateThumbnailImageSchema,
+} from '../services/studio-thumbnail.service';
 
 type AuthenticatedRequest = Request & { userId?: string };
 
@@ -61,6 +66,41 @@ export class StudioController {
         return res.status(400).json({ message: 'Erro de validação', errors: error.errors });
       }
       const message = error instanceof Error ? error.message : 'Erro interno ao gerar áudio TTS.';
+      return res.status(500).json({ message });
+    }
+  }
+
+  async generateThumbnailConcepts(req: Request, res: Response): Promise<Response> {
+    try {
+      const payload = generateThumbnailConceptsSchema.parse(req.body);
+      const service = new StudioThumbnailService();
+      const result = await service.generateConcepts(payload);
+      return res.status(200).json(result);
+    } catch (error: unknown) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: 'Erro de validação', errors: error.errors });
+      }
+      const message =
+        error instanceof Error ? error.message : 'Erro interno ao gerar conceitos de thumbnail.';
+      return res.status(500).json({ message });
+    }
+  }
+
+  async generateThumbnailImage(req: Request, res: Response): Promise<Response> {
+    try {
+      const payload = generateThumbnailImageSchema.parse(req.body);
+      const service = new StudioThumbnailService();
+      const { buffer, mimeType } = await service.generateBackdropImage(payload);
+
+      res.setHeader('Content-Type', mimeType);
+      res.setHeader('Content-Length', String(buffer.length));
+      return res.status(200).send(buffer);
+    } catch (error: unknown) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: 'Erro de validação', errors: error.errors });
+      }
+      const message =
+        error instanceof Error ? error.message : 'Erro interno ao gerar imagem de thumbnail.';
       return res.status(500).json({ message });
     }
   }
