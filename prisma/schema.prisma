@@ -23,7 +23,8 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  generations Generation[]
+  generations   Generation[]
+  videoProjects VideoProject[]
 
   @@map("users")
 }
@@ -38,4 +39,22 @@ model Generation {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("generations")
+}
+
+model VideoProject {
+  id          String   @id @default(uuid())
+  title       String
+  subreddit   String
+  aspectRatio String
+  visualMode  String
+  voiceName   String
+  scriptData  Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("video_projects")
 }

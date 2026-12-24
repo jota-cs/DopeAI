@@ -21,12 +21,12 @@ export class GeminiChatService {
 
   async execute({ message, userId }: IChatRequest) {
     try {
-      const geminiResponse = await this.ai.models.generateContent({
-        model: 'gemini-3-flash-preview',
-        contents: message,
+      const interaction = await this.ai.interactions.create({
+        model: 'gemini-helium',
+        input: message,
       });
 
-      const textResponse = geminiResponse.text;
+      const textResponse = interaction.output_text;
       if (!textResponse) {
         throw new Error('O Gemini não retornou nenhuma resposta.');
       }

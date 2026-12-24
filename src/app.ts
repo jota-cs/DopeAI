@@ -5,6 +5,8 @@ import dotenv from 'dotenv';
 import { userRoutes } from './routes/user.routes';
 import { authRoutes } from './services/auth.routes';
 import { chatRoutes } from './routes/chat.routes'
+import { redditRoutes } from './routes/reddit.routes'
+import { studioRoutes } from './routes/studio.routes'
 
 dotenv.config();
 
@@ -27,4 +29,6 @@ app.get('/health', (req, res) => {
 app.use(userRoutes);
 app.use(authRoutes);
 app.use(chatRoutes);
+app.use(redditRoutes);
+app.use(studioRoutes);
 export { app };

@@ -25,9 +25,12 @@ export function ensureAuthenticated(req: Request, res: Response, next: NextFunct
 
     const { sub } = decoded as ITokenPayload;
 
-    // 3. NOVIDADE: Anexamos o ID do usuário dentro do corpo da requisição 
-    // para que o Controller possa usar depois
+    // 3. Anexamos o ID do usuário de forma segura (suportando GET/DELETE sem req.body)
+    if (!req.body || typeof req.body !== 'object') {
+      req.body = {};
+    }
     req.body.userId = sub;
+    (req as Request & { userId?: string }).userId = sub;
 
     // 4. Libera o usuário para seguir para a rota principal
     return next();
