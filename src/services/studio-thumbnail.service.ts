@@ -40,9 +40,9 @@ export const thumbnailConceptVariantSchema = z.object({
   id: z.string().min(1).max(40),
   angle: z.enum(THUMBNAIL_ANGLES),
   angleLabel: z.string().min(1).max(60),
-  headline: z.string().min(1).max(80),
-  highlightWord: z.string().min(1).max(40),
-  badgeText: z.string().min(1).max(36),
+  headline: z.string().min(1).max(160),
+  highlightWord: z.string().max(40),
+  badgeText: z.string().max(36),
   subtext: z.string().min(1).max(120),
   layoutPreset: z.enum(THUMBNAIL_LAYOUT_PRESETS),
   recommendedAccentHex: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
@@ -110,7 +110,8 @@ const THUMBNAIL_CONCEPTS_JSON_SCHEMA = {
       type: 'array',
       minItems: 3,
       maxItems: 3,
-      description: 'Exactly 3 distinct high-CTR thumbnail concept variants: shock, tension, mystery.',
+      description:
+        'Exactly 3 distinct minimalist Reddit-video thumbnail concept variants (shock, tension, mystery) with clear full-sentence story titles, explicit video-part badges, and softly blurred contextual backgrounds.',
       items: {
         type: 'object',
         required: [
@@ -133,41 +134,49 @@ const THUMBNAIL_CONCEPTS_JSON_SCHEMA = {
           angle: {
             type: 'string',
             enum: [...THUMBNAIL_ANGLES],
-            description: 'Distinct CTR angle for this variant.',
+            description:
+              'Narrative framing angle for the Reddit story title: shock (direct post title), tension (conflict/dilemma focus), or mystery (twist/discovery focus).',
           },
           angleLabel: {
             type: 'string',
-            description: 'Short label in the target language describing the angle (max 40 chars).',
+            description:
+              'Short label in the target language describing the title framing (e.g. "Título Direto do Post", "Foco no Conflito", "Foco na Virada", max 45 chars).',
           },
           headline: {
             type: 'string',
-            description: 'Punchy 3 to 6 word high-CTR headline in the target language (max 65 chars).',
+            description:
+              'Natural sentence-case Reddit video title (NOT ALL CAPS) in the target language, 7 to 16 words (max 145 chars), clearly stating the story premise like a real captivating Reddit post without vague 3-word clickbait.',
           },
           highlightWord: {
             type: 'string',
-            description: '1 to 2 words copied exactly from headline to highlight visually (max 30 chars).',
+            description:
+              '1 to 3 consecutive words copied verbatim from headline for subtle accent coloring (max 40 chars).',
           },
           badgeText: {
             type: 'string',
-            description: 'Short urgency badge in the target language (max 24 chars, uppercase style).',
+            description:
+              'Explicit video part indicator in the target language (uppercase, max 28 chars), such as "PARTE 1", "PARTE 2", "HISTÓRIA COMPLETA", or "PARTE ÚNICA" (EN: "PART 1", "PART 2", "FULL STORY").',
           },
           subtext: {
             type: 'string',
-            description: 'One-line curiosity hook in the target language (max 100 chars).',
+            description:
+              'Concise minimalist supporting context line in the target language (max 100 chars).',
           },
           layoutPreset: {
             type: 'string',
             enum: [...THUMBNAIL_LAYOUT_PRESETS],
-            description: 'Best matching composition preset for this angle.',
+            description:
+              'Minimalist Reddit composition preset ("reddit_spotlight" preferred, or "split_drama" / "viral_shock").',
           },
           recommendedAccentHex: {
             type: 'string',
-            description: 'Vibrant 6-digit hex color such as #FF4500, #FACC15, #EF4444, or #22D3EE.',
+            description:
+              'Clean 6-digit hex accent color fitting a minimalist Reddit card aesthetic such as #FF4500, #FACC15, #EF4444, or #22D3EE.',
           },
           imagePrompt: {
             type: 'string',
             description:
-              'Cinematic English backdrop generation prompt tailored to the story. MUST explicitly exclude any text, letters, words, logos, UI, or watermarks.',
+              'Minimalist English backdrop prompt describing a softly blurred contextual photographic environment (shallow depth of field, soft bokeh, calm moody setting subtly representing the story). MUST exclude exaggerated faces, clutter, text, letters, words, logos, UI, or watermarks.',
           },
         },
       },
@@ -179,6 +188,8 @@ const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
 const ALLOWED_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const NO_TEXT_DIRECTIVE =
   'STRICTLY NO text, NO letters, NO words, NO logos, NO UI elements, NO watermarks.';
+const VIDEO_PART_BADGE_REGEX =
+  /(\bparte?\b|\bpart\b|hist[oó]ria|relato|complet|full|\b[uú]nica\b|final|atualiza|update|\bato\b|\bact\b|\bep\.?\b|epis[oó]dio|cap[ií]tulo|chapter|\bpt\.?\s*\d|\b\d+\s*\/\s*\d+\b|one[\s-]?shot)/i;
 
 const ANGLE_DEFAULTS: Record<
   ThumbnailAngle,
@@ -192,28 +203,28 @@ const ANGLE_DEFAULTS: Record<
   }
 > = {
   shock: {
-    layoutPreset: 'viral_shock',
-    accentHex: '#EF4444',
-    labelPt: 'Choque / Revelação',
-    labelEn: 'Shock / Reveal',
-    badgePt: 'REVELADO',
-    badgeEn: 'EXPOSED',
+    layoutPreset: 'reddit_spotlight',
+    accentHex: '#FF4500',
+    labelPt: 'Título Direto do Post',
+    labelEn: 'Direct Story Title',
+    badgePt: 'HISTÓRIA COMPLETA',
+    badgeEn: 'FULL STORY',
   },
   tension: {
     layoutPreset: 'split_drama',
     accentHex: '#FACC15',
-    labelPt: 'Tensão Máxima',
-    labelEn: 'Peak Tension',
-    badgePt: 'SEM VOLTA',
-    badgeEn: 'NO WAY BACK',
+    labelPt: 'Foco no Conflito',
+    labelEn: 'Conflict Focus',
+    badgePt: 'PARTE 1',
+    badgeEn: 'PART 1',
   },
   mystery: {
-    layoutPreset: 'reddit_spotlight',
+    layoutPreset: 'viral_shock',
     accentHex: '#22D3EE',
-    labelPt: 'Mistério',
-    labelEn: 'Mystery',
-    badgePt: 'ALGO ERRADO',
-    badgeEn: 'SOMETHING OFF',
+    labelPt: 'Foco na Virada',
+    labelEn: 'Twist Focus',
+    badgePt: 'HISTÓRIA COMPLETA',
+    badgeEn: 'FULL STORY',
   },
 };
 
@@ -248,8 +259,59 @@ function sanitizeHexColor(candidate: string | undefined, fallback: string): stri
 
 function clampText(value: string | undefined, maxLen: number, fallback: string): string {
   const normalized = (value || '').replace(/\s+/g, ' ').trim();
-  if (!normalized) return fallback.slice(0, maxLen).trim();
-  return normalized.slice(0, maxLen).trim();
+  const source = normalized || fallback.replace(/\s+/g, ' ').trim();
+  if (source.length <= maxLen) {
+    return source;
+  }
+  const sliced = source.slice(0, maxLen);
+  const lastSpace = sliced.lastIndexOf(' ');
+  if (lastSpace >= Math.floor(maxLen * 0.7)) {
+    return sliced.slice(0, lastSpace).trim();
+  }
+  return sliced.trim();
+}
+
+function normalizeHeadlineCase(text: string): string {
+  const trimmed = text.replace(/\s+/g, ' ').trim();
+  const lettersOnly = trimmed.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, '');
+  if (
+    lettersOnly.length >= 10 &&
+    lettersOnly === lettersOnly.toUpperCase() &&
+    lettersOnly !== lettersOnly.toLowerCase()
+  ) {
+    const lower = trimmed.toLowerCase();
+    return lower.replace(/[a-zà-öø-ÿ]/i, (firstChar) => firstChar.toUpperCase());
+  }
+  return trimmed;
+}
+
+function resolveDefaultPartBadge(
+  context: GenerateThumbnailConceptsRequest['context'],
+  defaults: (typeof ANGLE_DEFAULTS)[ThumbnailAngle],
+  isPt: boolean
+): string {
+  const probe = `${context.title} ${context.hookTitle}`;
+  if (/\b(?:parte?|update|atualiza[çc][aã]o)\s*2\b/i.test(probe)) {
+    return isPt ? 'PARTE 2' : 'PART 2';
+  }
+  if (/\b(?:parte?|update|atualiza[çc][aã]o)\s*3\b/i.test(probe)) {
+    return isPt ? 'PARTE 3' : 'PART 3';
+  }
+  if (
+    context.archetype === 'boru' ||
+    /\b(?:parte?\s*1|part\s*1|update|atualiza[çc][aã]o|continua)\b/i.test(probe)
+  ) {
+    return isPt ? 'PARTE 1' : 'PART 1';
+  }
+  return isPt ? defaults.badgePt : defaults.badgeEn;
+}
+
+function normalizePartBadge(candidate: string | undefined, fallbackBadge: string): string {
+  const cleaned = (candidate || '').replace(/\s+/g, ' ').trim();
+  if (!cleaned || !VIDEO_PART_BADGE_REGEX.test(cleaned)) {
+    return clampText(fallbackBadge, 36, fallbackBadge).toUpperCase();
+  }
+  return clampText(cleaned, 36, fallbackBadge).toUpperCase();
 }
 
 function ensureNoTextClause(prompt: string): string {
@@ -263,9 +325,22 @@ function ensureNoTextClause(prompt: string): string {
 function pickHighlightWord(headline: string, suggested: string | undefined): string {
   const cleanSuggested = (suggested || '').replace(/\s+/g, ' ').trim();
   if (cleanSuggested && cleanSuggested.length <= 40) {
-    return cleanSuggested;
+    const lowerHeadline = headline.toLowerCase();
+    const matchIndex = lowerHeadline.indexOf(cleanSuggested.toLowerCase());
+    if (matchIndex !== -1) {
+      return headline.slice(matchIndex, matchIndex + cleanSuggested.length).trim();
+    }
+    if (cleanSuggested.split(/\s+/).length <= 3) {
+      return cleanSuggested;
+    }
   }
   const words = headline.split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    const trailingPair = words.slice(-2).join(' ');
+    if (trailingPair.length <= 40) {
+      return trailingPair;
+    }
+  }
   const fallback = words[words.length - 1] || words[0] || headline;
   return fallback.slice(0, 40).trim();
 }
@@ -273,35 +348,44 @@ function pickHighlightWord(headline: string, suggested: string | undefined): str
 function buildConceptsPrompt(context: GenerateThumbnailConceptsRequest['context']): string {
   const languageLabel =
     context.language === 'pt-BR' ? 'Brazilian Portuguese (pt-BR)' : 'US English (en-US)';
+  const isPt = context.language === 'pt-BR';
   const orientationGuidance =
     context.aspectRatio === '9:16'
-      ? 'vertical 9:16 framing with clean upper/lower negative space for bold stacked headline and Reddit card overlay'
-      : 'horizontal 16:9 widescreen framing with dramatic rule-of-thirds subject placed on one side and clean dark negative space on the opposite side for headline overlay';
+      ? 'vertical 9:16 minimalist framing with a softly blurred, out-of-focus contextual environment and calm uncluttered space behind a clean Reddit story title card and video-part badge'
+      : 'horizontal 16:9 widescreen minimalist framing with a softly blurred, out-of-focus contextual environment, gentle bokeh depth, and calm uncluttered space behind a clean Reddit story title card and video-part badge';
+
+  const variant1Label = isPt ? 'Título Direto do Post' : 'Direct Story Title';
+  const variant2Label = isPt ? 'Foco no Conflito' : 'Conflict Focus';
+  const variant3Label = isPt ? 'Foco na Virada' : 'Twist Focus';
 
   return [
-    'You are an elite viral YouTube/TikTok thumbnail creative director specializing in Reddit storytelling channels.',
-    'Generate EXACTLY 3 distinct, high-CTR thumbnail concept variants following the JSON schema strictly.',
+    'You are a minimalist editorial creative director specializing in authentic Reddit storytelling video thumbnails (YouTube, Shorts, Reels, TikTok).',
+    'Generate EXACTLY 3 minimalist Reddit-specific thumbnail concept variants following the JSON schema strictly.',
     '',
-    '## Required Angles (MUST return one of each in order)',
-    '1. id: "thumb-1", angle: "shock" — Immediate disbelief, twist, or explosive reveal.',
-    '2. id: "thumb-2", angle: "tension" — Escalating confrontation, high stakes, or moral breaking point.',
-    '3. id: "thumb-3", angle: "mystery" — Uncanny clue, hidden secret, or unanswered dread.',
+    '## Creative Philosophy (Minimalist Reddit Video Standard)',
+    '- Viewers of Reddit storytelling videos reject loud, vague 3-word clickbait slogans ("ELE FEZ ISSO!", "HE DID THIS!").',
+    '- Instead, prioritize: (1) a crystal-clear, natural Reddit post title that states what the video story is about, (2) a clear badge indicating WHICH PART of the video it is, and (3) a calm, minimalist softly blurred contextual background.',
+    '',
+    '## Required Variants (MUST return one of each in order)',
+    `1. id: "thumb-1", angle: "shock", angleLabel: "${variant1Label}" — Clear, faithful title summarizing the main event/premise of the Reddit post.`,
+    `2. id: "thumb-2", angle: "tension", angleLabel: "${variant2Label}" — Clear title highlighting the absurd rule, moral dilemma, or central confrontation of the story.`,
+    `3. id: "thumb-3", angle: "mystery", angleLabel: "${variant3Label}" — Clear title highlighting the unexpected detail, clue, or discovery that changes everything in the story.`,
     '',
     '## Strict Language & Copy Rules',
     `- Write angleLabel, headline, highlightWord, badgeText, and subtext in: ${languageLabel}.`,
-    '- headline: 3 to 6 punchy words engineered for instant mobile readability (max 65 chars). No clickbait fluff, stick faithfully to the story.',
-    '- highlightWord: 1 to 2 words that appear EXACTLY inside headline for contrast coloring.',
-    '- badgeText: Short uppercase urgency badge (max 24 chars).',
-    '- subtext: One concise curiosity line complementing the headline (max 100 chars).',
-    '- layoutPreset: Choose from "viral_shock", "split_drama", or "reddit_spotlight". Aim to diversify presets across the 3 variants.',
-    '- recommendedAccentHex: Valid 6-digit hex color matching the emotional tone (e.g. #FF4500, #FACC15, #EF4444, #22D3EE).',
+    '- headline: Natural sentence case (like a real Reddit post title — NEVER write the full headline in ALL CAPS). Must be 7 to 16 words (max 145 chars), leaving the video plot/title completely clear. Zero vague clickbait.',
+    '- badgeText (VIDEO PART INDICATOR): MUST clearly state which part of the video this is! Use "PARTE 1" (EN: "PART 1") if the context is a long saga (`boru`), multi-update story, or open cliffhanger; use "PARTE 2" (EN: "PART 2") if the source explicitly says Part 2; use "HISTÓRIA COMPLETA" or "PARTE ÚNICA" (EN: "FULL STORY") if it is a complete self-contained story. Never use generic hype words like "REVELADO" or "EXPOSED".',
+    '- highlightWord: 1 to 3 consecutive words copied EXACTLY (same spelling and casing) from headline for a subtle accent highlight without shouting.',
+    '- subtext: One calm, concise supporting context line complementing the title without repeating it (max 100 chars).',
+    '- layoutPreset: Choose from "reddit_spotlight", "split_drama", or "viral_shock" (preferring "reddit_spotlight" for the classic clean Reddit card look while varying cleanly across variants).',
+    '- recommendedAccentHex: Valid 6-digit hex color matching a clean Reddit aesthetic (e.g. #FF4500, #FACC15, #22D3EE, #EF4444).',
     '',
-    '## Strict Backdrop Image Prompt Rules',
+    '## Strict Minimalist Blurred Backdrop Rules (`imagePrompt`)',
     '- Write imagePrompt EXCLUSIVELY in English.',
     `- Frame for ${orientationGuidance}.`,
-    '- Describe a cinematic, hyper-detailed, high-contrast photorealistic scene inspired directly by the story setting, lighting, mood, and central conflict (no generic abstract swirls).',
+    '- Describe a minimalist, softly blurred photographic background (shallow depth of field, soft bokeh, calm atmospheric blur) that subtly represents the real-world environment/context of the story (e.g. "softly blurred modern office desk at night, warm bokeh lights, minimalist moody atmosphere, shallow depth of field").',
+    '- NEVER ask for exaggerated close-up faces, screaming people, busy collages, Reddit logos, phone screenshots, subtitles, text overlays, typography, or watermarks.',
     `- End every imagePrompt with: "${NO_TEXT_DIRECTIVE}"`,
-    '- Never request Reddit logos, phone screenshots, subtitles, text overlays, typography, or watermarks.',
     '',
     '## Story & Production Context',
     `- Title: ${context.title}`,
@@ -321,14 +405,14 @@ function buildConceptsPrompt(context: GenerateThumbnailConceptsRequest['context'
 function buildBackdropPrompt(prompt: string, aspectRatio: '9:16' | '16:9'): string {
   const composition =
     aspectRatio === '9:16'
-      ? 'Vertical 9:16 cinematic composition with strong foreground-to-background depth and clean darkened negative space in the upper and lower thirds for overlay framing.'
-      : 'Horizontal 16:9 widescreen cinematic composition following rule of thirds, keeping the focal subject sharply lit on one side and clean dark atmospheric negative space on the opposite side for overlay framing.';
+      ? 'Vertical 9:16 minimalist composition with smooth out-of-focus depth, balanced subtle ambient lighting, and calm uncluttered space suitable behind a minimalist Reddit story title card.'
+      : 'Horizontal 16:9 widescreen minimalist composition with smooth out-of-focus depth, gentle atmospheric lighting, and calm uncluttered space across the frame suitable behind a minimalist Reddit story title card.';
 
   return [
-    'Photorealistic cinematic video thumbnail backdrop, dramatic high-contrast studio lighting, volumetric atmosphere, rich color grading, crisp depth of field, sharp focal point.',
+    'Minimalist photographic softly blurred contextual background, soft bokeh, shallow depth of field, subtle defocused real-world environment evoking a blurred video frame, natural moody color grading, calm clean composition suitable behind a minimalist Reddit title card.',
     composition,
-    `Scene direction: ${prompt.trim()}`,
-    'STRICTLY NO text, NO letters, NO words, NO numbers, NO typography, NO captions, NO logos, NO UI elements, NO icons, NO watermarks, NO speech bubbles.',
+    `Contextual scene direction: ${prompt.trim()}`,
+    'STRICTLY NO text, NO letters, NO words, NO numbers, NO typography, NO captions, NO logos, NO UI elements, NO icons, NO watermarks, NO speech bubbles, NO exaggerated facial close-ups.',
   ].join(' ');
 }
 
@@ -418,19 +502,20 @@ export class StudioThumbnailService {
       }
       const raw = matchedIndex >= 0 ? remaining.splice(matchedIndex, 1)[0] : undefined;
 
-      const fallbackHeadline = context.title.slice(0, 65).trim();
-      const headline = clampText(raw?.headline, 80, fallbackHeadline);
+      const fallbackHeadline = normalizeHeadlineCase(context.title);
+      const headline = clampText(
+        raw?.headline ? normalizeHeadlineCase(raw.headline) : undefined,
+        160,
+        fallbackHeadline
+      );
       const highlightWord = pickHighlightWord(headline, raw?.highlightWord);
       const angleLabel = clampText(
         raw?.angleLabel,
         60,
         isPt ? defaults.labelPt : defaults.labelEn
       );
-      const badgeText = clampText(
-        raw?.badgeText,
-        36,
-        isPt ? defaults.badgePt : defaults.badgeEn
-      );
+      const fallbackBadge = resolveDefaultPartBadge(context, defaults, isPt);
+      const badgeText = normalizePartBadge(raw?.badgeText, fallbackBadge);
       const subtext = clampText(raw?.subtext, 120, context.hookTitle);
       const layoutPreset: ThumbnailLayoutPreset =
         raw?.layoutPreset && THUMBNAIL_LAYOUT_PRESETS.includes(raw.layoutPreset)
@@ -441,7 +526,7 @@ export class StudioThumbnailService {
       const rawImagePrompt =
         raw?.imagePrompt && raw.imagePrompt.trim().length >= 10
           ? raw.imagePrompt
-          : `Dramatic cinematic ${context.archetype} scene inspired by "${context.title}", ${context.tensionLevel.replace(/_/g, ' ')} mood, moody high-contrast rim lighting, shallow depth of field, clean negative space for overlay.`;
+          : `Minimalist softly blurred contextual environment inspired by "${context.title}", subtle ${context.tensionLevel.replace(/_/g, ' ')} mood, shallow depth of field, gentle bokeh lighting, calm uncluttered composition behind a clean Reddit story card.`;
 
       return thumbnailConceptVariantSchema.parse({
         id: `thumb-${index + 1}`,
